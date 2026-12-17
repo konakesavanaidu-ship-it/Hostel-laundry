@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hostel Smart Laundry</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .container { width: 100%; max-width: 440px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .header h1 { font-size: 1.25rem; margin: 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .qr-banner {
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid var(--primary);
+      color: #93c5fd;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      background: var(--primary);
+    }
+    button:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #334155; }
+    .btn-green { background: var(--green); }
+    .btn-amber { background: var(--amber); color: #0f172a; }
+    .btn-small { width: auto; padding: 8px 12px; font-size: 0.85rem; }
+    .wallet-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .balance { font-size: 1.75rem; font-weight: 700; color: var(--green); }
+    .topup-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .machine-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .IDLE { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .ACTIVE { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .COMPLETED { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .highlight-qr { border: 2px solid var(--primary); }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .error { color: #fca5a5; font-size: 0.85rem; margin-top: 8px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Hostel Smart Laundry</h1>
+      <button id="logoutBtn" class="btn-secondary btn-small hidden" onclick="logout()">Logout</button>
+    </div>
+
+    <div id="qrBanner" class="qr-banner"></div>
+
+    <!-- LOGIN / REGISTER VIEW -->
+    <div id="authView" class="card">
+      <h2 style="margin-top:0;font-size:1.1rem;">Student Login / New Account</h2>
+      <p class="muted">Enter your 10-digit mobile number and a 4-digit PIN. New numbers register automatically.</p>
+      <label for="phoneInput">10-Digit Phone Number</label>
+      <input id="phoneInput" type="tel" maxlength="10" placeholder="9876543210" />
+      <label for="pinInput">4-Digit Security PIN</label>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="1234" />
+      <button onclick="login()">Continue to Laundry Wallet</button>
+      <div id="authError" class="error"></div>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashView" class="hidden">
+      <div class="card">
+        <div class="wallet-row">
+          <div>
+            <div class="muted">Logged in: <strong id="userPhone"></strong></div>
+            <div class="balance">₹<span id="walletBalance">0</span></div>
+          </div>
+          <div class="muted" style="text-align:right;">
+            Wash Rate<br /><strong style="color:var(--text);">₹<span id="washPrice">25</span> / wash</strong>
+          </div>
+        </div>
+        <div class="muted" style="margin-bottom:8px;">Instant Wallet Top-Up (Test Mode):</div>
+        <div class="topup-grid">
+          <button class="btn-secondary" onclick="topup(50)">+ ₹50</button>
+          <button class="btn-secondary" onclick="topup(100)">+ ₹100</button>
+          <button class="btn-secondary" onclick="topup(200)">+ ₹200</button>
+        </div>
+      </div>
+
+      <div id="machinesList"></div>
+      <div id="dashError" class="error"></div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const qrMachine = (urlParams.get("machine") || "").toUpperCase();
+    let pollTimer = null;
+
+    if (qrMachine) {
+      const banner = document.getElementById("qrBanner");
+      banner.style.display = "block";
+      banner.textContent = `QR Scanned: Machine ${qrMachine} selected first.`;
+    }
+
+    function getToken() {
+      return localStorage.getItem("laundry_token") || "";
+    }
+
+    async function api(path, method = "GET", body = null) {
+      const headers = { "Content-Type": "application/json" };
+      const token = getToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(path, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : null,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Request failed");
+      return data;
+    }
+
+    async function login() {
+      const phone = document.getElementById("phoneInput").value.trim();
+      const pin = document.getElementById("pinInput").value.trim();
+      const errEl = document.getElementById("authError");
+      errEl.textContent = "";
+
+      try {
+        const data = await api("/api/auth", "POST", { phone, pin });
+        localStorage.setItem("laundry_token", data.token);
+        showDashboard();
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem("laundry_token");
+      if (pollTimer) clearInterval(pollTimer);
+      document.getElementById("dashView").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("authView").classList.remove("hidden");
+    }
+
+    async function topup(amount) {
+      try {
+        await api("/api/wallet/topup", "POST", { amount });
+        loadDashboard();
+      } catch (err) {
+        document.getElementById("dashError").textContent = err.message;
+      }
+    }
+
+    async function unlockMachine(machineId) {
+      document.getElementById("dashError").textContent = "";
+      try {
+        await api(`/api/machines/${machineId}/unlock`, "POST");
+        loadDashboard();
+      } catch (err) {
+        document.getElementById("dashError").textContent = err.message;
+      }
+    }
+
+    async function confirmPickup(machineId) {
+      document.getElementById("dashError").textContent = "";
+      try {
+        await api(`/api/machines/${machineId}/pickup`, "POST");
+        loadDashboard();
+      } catch (err) {
+        document.getElementById("dashError").textContent = err.message;
+      }
+    }
+
+    function formatRemaining(endTimeIso) {
+      if (!endTimeIso) return "";
+      const diffMs = new Date(endTimeIso) - new Date();
+      if (diffMs <= 0) return "Finishing cycle...";
+      const mins = Math.ceil(diffMs / 60000);
+      return `~${mins} min remaining`;
+    }
+
+    async function loadDashboard() {
+      try {
+        const data = await api("/api/dashboard");
+        document.getElementById("userPhone").textContent = data.phone;
+        document.getElementById("walletBalance").textContent = data.balance;
+        document.getElementById("washPrice").textContent = data.wash_price;
+
+        if (qrMachine) {
+          data.machines.sort((a, b) => (a.machine_id === qrMachine ? -1 : b.machine_id === qrMachine ? 1 : 0));
+        }
+
+        const list = document.getElementById("machinesList");
+        list.innerHTML = "";
+
+        data.machines.forEach((m) => {
+          const isMine = m.current_user === data.phone;
+          const isQrTarget = m.machine_id === qrMachine;
+          let actionHtml = "";
+
+          if (m.status === "IDLE") {
+            const canAfford = data.balance >= data.wash_price;
+            actionHtml = `<button class="btn-green" ${canAfford ? "" : "disabled"} onclick="unlockMachine('${m.machine_id}')">
+              ${canAfford ? `Unlock & Start Wash (₹${data.wash_price})` : `Top Up ₹${data.wash_price - data.balance} More to Start`}
+            </button>`;
+          } else if (m.status === "ACTIVE") {
+            actionHtml = `<div class="muted">${isMine ? "Your wash is running" : "In use by another student"} • ${formatRemaining(m.end_time)}</div>`;
+          } else if (m.status === "COMPLETED") {
+            actionHtml = isMine
+              ? `<button class="btn-amber" onclick="confirmPickup('${m.machine_id}')">Confirm Clothes Picked Up</button>`
+              : `<div class="muted">Wash done — waiting for clothes pickup</div>`;
+          }
+
+          list.innerHTML += `
+            <div class="card ${isQrTarget ? "highlight-qr" : ""}">
+              <div class="machine-header">
+                <strong>${m.label}</strong>
+                <span class="badge ${m.status}">${m.status}</span>
+              </div>
+              ${actionHtml}
+            </div>
+          `;
+        });
+      } catch (err) {
+        logout();
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("dashView").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      loadDashboard();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(loadDashboard, 4000);
+    }
+
+    if (getToken()) {
+      showDashboard();
+    }
+  </script>
+</body>
+</html>
